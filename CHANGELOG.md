@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- Installs with Homebrew: `brew install emj-io/tap/fancytop`.
+- `fancytop.app`, with an icon, starts fancytop from the Dock or Spotlight.
 - Tiling window manager for the panels: drag borders to resize, drag title bars to move, keyboard focus,
   swap, resize, split flip and zoom.
 - Eleven colour themes (`-t`, `c` / `C`).

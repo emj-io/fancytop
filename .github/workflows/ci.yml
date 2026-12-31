@@ -31,6 +31,15 @@ jobs:
         run: ./target/release/fancytop --snapshot 160x50
       - name: Quit and restore the terminal on keys and signals
         run: python3 scripts/pty-smoke.py target/release/fancytop
+      - name: Open the app, which should start fancytop in a terminal
+        run: |
+          mkdir -p ~/.cargo/bin ~/Applications
+          cp target/release/fancytop ~/.cargo/bin/
+          cp -R macos/fancytop.app ~/Applications/
+          open ~/Applications/fancytop.app
+          for _ in $(seq 30); do pgrep -x fancytop && break; sleep 1; done
+          sleep 5
+          pgrep -x fancytop
 
   msrv:
     runs-on: macos-latest

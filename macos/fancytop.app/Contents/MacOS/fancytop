@@ -1,0 +1,3 @@
+#!/bin/sh
+# Opens fancytop in whichever terminal opens .command files.
+exec /usr/bin/open "$(dirname "$0")/../Resources/fancytop.command"

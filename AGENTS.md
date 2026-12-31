@@ -16,6 +16,7 @@ Terminal monitor for Apple Silicon Macs (Rust, ratatui). It reads Mach, IOKit an
 - `wm.rs`: tiling window manager (split tree, drag/drop, focus). Has the unit tests.
 - `ui.rs`: drawing primitives (gradients, bars, graphs, sparklines).
 - `theme.rs`: colour themes. `ffi.rs`: raw bindings. `sys.rs`: CPU, memory, processes, sysctl. `gpu.rs`: GPU and DRAM bandwidth. `throughput.rs`: disk and network.
+- `macos/fancytop.app`: starts the installed `fancytop` in a terminal, so it has an icon. `macos/icon.svg` is the source of its `.icns`.
 
 ## Conventions
 
