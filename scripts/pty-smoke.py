@@ -57,7 +57,7 @@ def close_terminal(binary, fps):
     pid, fd = pty.fork()
     if pid == 0:
         os.execv(binary, [binary, "--fps", fps])
-    end = time.time() + 2
+    end = time.time() + 2.5  # halfway between two frames at 1 fps
     while time.time() < end:
         if select.select([fd], [], [], 0.1)[0]:
             os.read(fd, 65536)
