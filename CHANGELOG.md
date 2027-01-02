@@ -4,6 +4,7 @@
 
 - Quits when its terminal closes. Before, it could keep running with no window, using a full CPU core,
   or crash.
+- Quitting `fancytop.app` closes its Terminal window too.
 - Draws at the chosen frame rate: `--fps 120` used to give about 109.
 
 ## 0.2.0
