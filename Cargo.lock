@@ -353,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "fancytop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "libc",
  "ratatui",

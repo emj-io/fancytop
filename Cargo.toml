@@ -1,6 +1,6 @@
 [package]
 name = "fancytop"
-version = "0.2.0"
+version = "0.2.1"
 description = "Flashy, fast terminal monitor for CPU, GPU, memory and DRAM bandwidth on Apple Silicon Macs"
 edition = "2024"
 rust-version = "1.89"

@@ -247,6 +247,10 @@ fn main() {
         hook(info);
     }));
     let result = execute!(terminal.backend_mut(), EnableMouseCapture).and_then(|_| run(&mut terminal, &mut app));
+    if terminal_gone() {
+        // Nothing to restore, and ratatui panics when it can't print its errors.
+        unsafe { libc::_exit(1) };
+    }
     let _ = execute!(terminal.backend_mut(), DisableMouseCapture);
     let _ = terminal.show_cursor();
     ratatui::restore();
