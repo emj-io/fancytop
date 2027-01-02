@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-- Quits when its terminal closes. Before, it could keep running with no window, using a full CPU core.
+- Quits when its terminal closes. Before, it could keep running with no window, using a full CPU core,
+  or crash.
 - Draws at the chosen frame rate: `--fps 120` used to give about 109.
 
 ## 0.2.0

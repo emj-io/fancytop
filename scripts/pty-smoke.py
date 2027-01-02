@@ -52,11 +52,11 @@ def run(binary, how):
     return None, out
 
 
-def outlives_terminal(binary):
-    """Close the terminal under fancytop and see whether it is still running 6 seconds later."""
+def close_terminal(binary, fps):
+    """Close the terminal under fancytop: "ok" if it then exits by itself, without crashing."""
     pid, fd = pty.fork()
     if pid == 0:
-        os.execv(binary, [binary])
+        os.execv(binary, [binary, "--fps", fps])
     end = time.time() + 2
     while time.time() < end:
         if select.select([fd], [], [], 0.1)[0]:
@@ -64,12 +64,14 @@ def outlives_terminal(binary):
     os.close(fd)
     end = time.time() + 6
     while time.time() < end:
-        if os.waitpid(pid, os.WNOHANG)[0]:
-            return False
+        done, status = os.waitpid(pid, os.WNOHANG)
+        if done:
+            code = os.waitstatus_to_exitcode(status)
+            return "ok" if code in (0, 1) else f"crashed ({code})"
         time.sleep(0.05)
     os.kill(pid, signal.SIGKILL)
     os.waitpid(pid, 0)
-    return True
+    return "still running"
 
 
 failed = False
@@ -78,7 +80,10 @@ for how in ["q", "ctrl-c", "SIGINT", "SIGTERM", "SIGHUP"]:
     ok = code == 0 and ALT_SCREEN_OFF in out and MOUSE_OFF in out
     print(f"{how:8} exit={code} restored={ALT_SCREEN_OFF in out and MOUSE_OFF in out} {'ok' if ok else 'FAIL'}")
     failed |= not ok
-# Whether the read that gets stuck is reached depends on timing, so try a few times.
-stuck = sum(outlives_terminal(sys.argv[1]) for _ in range(6))
-print(f"closed   still running in {stuck} of 6 {'FAIL' if stuck else 'ok'}")
-sys.exit(failed or stuck > 0)
+# At 1 fps it is nearly always waiting for input when the terminal goes, at 30 often drawing.
+for fps in ["1", "30"]:
+    results = [close_terminal(sys.argv[1], fps) for _ in range(3)]
+    ok = results == ["ok"] * 3
+    print(f"closed at {fps} fps: {', '.join(results)} {'ok' if ok else 'FAIL'}")
+    failed |= not ok
+sys.exit(failed)
