@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.emj-io.fancytop</string>
+	<key>CFBundleName</key>
+	<string>fancytop</string>
+	<key>CFBundleExecutable</key>
+	<string>fancytop</string>
+	<key>CFBundleIconFile</key>
+	<string>fancytop</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<!-- The launcher is a script; without this macOS may offer to install Rosetta. -->
+	<key>LSArchitecturePriority</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<!-- It hands over to the terminal and ends, so it needs no Dock icon of its own while running. -->
+	<key>LSUIElement</key>
+	<true/>
+</dict>
+</plist>

@@ -8,9 +8,28 @@ A flashy, fast terminal monitor for Apple Silicon Macs: every CPU core, the GPU,
 
 The GIF is capped at about 25 fps. [Watch the 120 fps version](docs/demo-120fps.mp4) (`fancytop --fps 120`).
 
+## Install
+
+Needs an Apple Silicon Mac. No root or sudo.
+
+```
+brew install emj-io/tap/fancytop
+```
+
+<img src="macos/icon.svg" width="96" align="right" alt="fancytop's icon: a top hat made of level-meter lights">
+
+To open it from the Dock or Spotlight too, copy its app once. The app starts the installed `fancytop`, so it
+stays current when you upgrade:
+
+```
+cp -R "$(brew --prefix)/opt/fancytop/fancytop.app" /Applications/
+```
+
+It opens in Terminal, or in the terminal you have set to open `.command` files.
+
 ## Build and run
 
-Needs an Apple Silicon Mac and Rust 1.89 or newer ([rustup](https://rustup.rs)). No root or sudo.
+Needs Rust 1.89 or newer ([rustup](https://rustup.rs)).
 
 ```
 cargo install --git https://github.com/emj-io/fancytop   # or grab a binary from the Releases page

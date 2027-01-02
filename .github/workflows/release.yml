@@ -26,7 +26,7 @@ jobs:
         run: |
           name="fancytop-$GITHUB_REF_NAME-aarch64-apple-darwin"
           mkdir "$name"
-          cp target/release/fancytop LICENSE README.md CHANGELOG.md "$name/"
+          cp -R target/release/fancytop macos/fancytop.app LICENSE README.md CHANGELOG.md "$name/"
           tar czf "$name.tar.gz" "$name"
           shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
       - name: Publish GitHub release
