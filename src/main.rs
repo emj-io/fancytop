@@ -30,6 +30,10 @@ use crate::theme::{THEMES, Theme};
 use crate::ui::Canvas;
 
 const MAX_FPS: u32 = 120;
+/// How often the watchdog looks at the terminal.
+const WATCH_EVERY: Duration = Duration::from_millis(500);
+/// Longer than the slowest frame (1 fps), which is how long the main loop can take to see `QUIT`.
+const QUIT_GRACE: Duration = Duration::from_secs(3);
 
 /// Set by the SIGINT/SIGTERM/SIGHUP handler so the main loop can quit and restore the terminal.
 static QUIT: AtomicBool = AtomicBool::new(false);
@@ -42,6 +46,36 @@ fn catch_signals() {
     for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
         unsafe { libc::signal(sig, on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t) };
     }
+}
+
+/// Whether the terminal on stdin has been closed.
+fn terminal_gone() -> bool {
+    let mut fd = libc::pollfd {
+        fd: libc::STDIN_FILENO,
+        events: libc::POLLHUP,
+        revents: 0,
+    };
+    let hung_up = unsafe { libc::poll(&mut fd, 1, 0) } > 0 && fd.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0;
+    hung_up || !io::stdin().is_terminal()
+}
+
+/// End the process once the terminal is closed, or if the main loop doesn't act on `QUIT`. This
+/// needs its own thread: on a closed terminal crossterm retries a failing read forever at full
+/// speed, so the main loop never gets control back.
+fn spawn_watchdog() {
+    std::thread::spawn(|| {
+        let mut quit_at = None;
+        loop {
+            std::thread::sleep(WATCH_EVERY);
+            if QUIT.load(Ordering::Relaxed) {
+                quit_at.get_or_insert_with(Instant::now);
+            }
+            if terminal_gone() || quit_at.is_some_and(|t: Instant| t.elapsed() >= QUIT_GRACE) {
+                // _exit, as normal exit could wait on a lock the stuck thread holds.
+                unsafe { libc::_exit(1) };
+            }
+        }
+    });
 }
 
 const HELP: &str = "\
@@ -205,6 +239,7 @@ fn main() {
     let mut app = new_app();
     let mut terminal = ratatui::init();
     catch_signals();
+    spawn_watchdog();
     // ratatui's panic hook restores the terminal but doesn't know about mouse capture.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -221,8 +256,21 @@ fn main() {
     }
 }
 
+/// When the next frame is due. Counting from when the last one was due, not from when it started,
+/// keeps late wakeups (about 1 ms each on macOS) from adding up; after falling a whole frame
+/// behind, start over instead of rushing to catch up.
+fn next_due(due: Instant, started: Instant, fps: u32) -> Instant {
+    let period = Duration::from_secs_f64(1.0 / fps as f64);
+    if started.saturating_duration_since(due) < period {
+        due + period
+    } else {
+        started + period
+    }
+}
+
 fn run(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
     let mut last = Instant::now();
+    let mut due = last;
     loop {
         if QUIT.load(Ordering::Relaxed) {
             return Ok(());
@@ -244,10 +292,11 @@ fn run(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
         // Handle input until the next frame is due; a resize redraws immediately, and window
         // moves show at up to MAX_FPS however slow the refresh, a burst of drag events making
         // one frame.
-        let mut deadline = frame_start + Duration::from_secs_f64(1.0 / app.fps as f64);
+        let mut deadline = next_due(due, frame_start, app.fps);
         loop {
-            let now = Instant::now();
-            if QUIT.load(Ordering::Relaxed) || now >= deadline || !event::poll(deadline - now)? {
+            // Checks for input even when the frame is already late, so keys work however slow drawing is.
+            let wait = deadline.saturating_duration_since(Instant::now());
+            if QUIT.load(Ordering::Relaxed) || !event::poll(wait)? {
                 break;
             }
             let changed = match event::read()? {
@@ -279,8 +328,32 @@ fn run(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
                 _ => false,
             };
             if changed {
-                deadline = deadline.min(frame_start + Duration::from_secs_f64(1.0 / MAX_FPS as f64));
+                deadline = deadline.min(next_due(due, frame_start, MAX_FPS));
             }
         }
+        due = deadline.min(Instant::now());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn late_frames_do_not_slow_the_rate() {
+        let start = Instant::now();
+        let mut due = start;
+        for _ in 0..120 {
+            due = next_due(due, due + Duration::from_millis(1), 120);
+        }
+        let took = (due - start).as_secs_f64();
+        assert!((took - 1.0).abs() < 0.001, "120 frames took {took}s");
+    }
+
+    #[test]
+    fn falling_behind_does_not_cause_a_burst() {
+        let due = Instant::now();
+        let started = due + Duration::from_secs(5);
+        assert_eq!(next_due(due, started, 10), started + Duration::from_millis(100));
     }
 }
